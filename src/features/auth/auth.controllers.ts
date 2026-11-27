@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import "dotenv/config";
 
 import { signUpSchema, signInSchema } from "./auth.schemas.js";
+import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
 import { setCookie } from "../../utils/cookie.js";
@@ -94,11 +95,30 @@ export const signIn = async (req: Request, res: Response) => {
   });
 };
 
-export const signOut = async (req: Request, res: Response) => {
+export const signOut = async (req: AuthenticatedRequest, res: Response) => {
   setCookie({ res, key: "token", value: "", exp: new Date(Date.now()) });
 
   res.json({
     success: true,
     message: "Signed out.",
+  });
+};
+
+export const me = async (req: AuthenticatedRequest, res: Response) => {
+  const user = await prisma.user.findUnique({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+    },
+    where: {
+      id: req.user!.id,
+    },
+  });
+
+  res.json({
+    success: true,
+    data: user,
   });
 };
