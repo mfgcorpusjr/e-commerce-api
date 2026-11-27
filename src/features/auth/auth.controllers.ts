@@ -52,4 +52,15 @@ export const signUp = async (req: Request, res: Response) => {
 
 export const signIn = async (req: Request, res: Response) => {};
 
-export const signOut = async (req: Request, res: Response) => {};
+export const signOut = async (req: Request, res: Response) => {
+  res.cookie("token", "", {
+    httpOnly: true,
+    expires: new Date(Date.now()),
+    secure: process.env.NODE_ENV === "production",
+  });
+
+  res.json({
+    success: true,
+    message: "Signed out.",
+  });
+};
