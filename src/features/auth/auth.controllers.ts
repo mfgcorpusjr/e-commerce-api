@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
 import "dotenv/config";
 
-import { signUpSchema } from "./auth.schemas.js";
-import { hashPassword } from "../../lib/bcrypt.js";
+import { signUpSchema, signInSchema } from "./auth.schemas.js";
+import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
 import { prisma } from "../../lib/prisma.js";
-import { BadRequestError } from "../../utils/error.js";
+import { BadRequestError, UnauthorizedError } from "../../utils/error.js";
 
 export const signUp = async (req: Request, res: Response) => {
   const { email, password, name } = signUpSchema.parse(req.body);
@@ -27,11 +27,13 @@ export const signUp = async (req: Request, res: Response) => {
       email,
       password: hashedPassword,
       name,
+      role: email === "mcorpus.dev@gmail.com" ? "ADMIN" : "USER",
     },
     select: {
       id: true,
       email: true,
       name: true,
+      role: true,
     },
   });
 
@@ -50,7 +52,44 @@ export const signUp = async (req: Request, res: Response) => {
   });
 };
 
-export const signIn = async (req: Request, res: Response) => {};
+export const signIn = async (req: Request, res: Response) => {
+  const { email, password } = signInSchema.parse(req.body);
+
+  const user = await prisma.user.findUnique({
+    where: {
+      email,
+    },
+  });
+
+  if (!user) {
+    throw new UnauthorizedError("Invalid email or password.");
+  }
+
+  const isValidPassword = await comparePassword(password, user.password);
+
+  if (!isValidPassword) {
+    throw new UnauthorizedError("Invalid email or password.");
+  }
+
+  const token = signToken({ id: user.id });
+
+  const oneDay = 1000 * 60 * 60 * 24;
+  res.cookie("token", token, {
+    httpOnly: true,
+    expires: new Date(Date.now() + oneDay),
+    secure: process.env.NODE_ENV === "production",
+  });
+
+  res.json({
+    success: true,
+    data: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    },
+  });
+};
 
 export const signOut = async (req: Request, res: Response) => {
   res.cookie("token", "", {

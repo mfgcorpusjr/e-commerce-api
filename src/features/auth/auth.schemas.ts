@@ -15,3 +15,11 @@ export const signUpSchema = z.object({
     .min(1, { error: "Name is required." })
     .max(191, { error: "Name cannot exceed more than 191 characters." }),
 });
+
+export const signInSchema = z.object({
+  email: z.email({ error: "Email is required." }),
+  password: z
+    .string({ error: "Password is required." })
+    .trim()
+    .min(1, { error: "Password is required." }),
+});
