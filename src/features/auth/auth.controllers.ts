@@ -4,6 +4,7 @@ import "dotenv/config";
 import { signUpSchema, signInSchema } from "./auth.schemas.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
+import { setCookie } from "../../utils/cookie.js";
 import { prisma } from "../../lib/prisma.js";
 import { BadRequestError, UnauthorizedError } from "../../utils/error.js";
 
@@ -40,10 +41,11 @@ export const signUp = async (req: Request, res: Response) => {
   const token = signToken({ id: user.id });
 
   const oneDay = 1000 * 60 * 60 * 24;
-  res.cookie("token", token, {
-    httpOnly: true,
-    expires: new Date(Date.now() + oneDay),
-    secure: process.env.NODE_ENV === "production",
+  setCookie({
+    res,
+    key: "token",
+    value: token,
+    exp: new Date(Date.now() + oneDay),
   });
 
   res.status(201).json({
@@ -74,10 +76,11 @@ export const signIn = async (req: Request, res: Response) => {
   const token = signToken({ id: user.id });
 
   const oneDay = 1000 * 60 * 60 * 24;
-  res.cookie("token", token, {
-    httpOnly: true,
-    expires: new Date(Date.now() + oneDay),
-    secure: process.env.NODE_ENV === "production",
+  setCookie({
+    res,
+    key: "token",
+    value: token,
+    exp: new Date(Date.now() + oneDay),
   });
 
   res.json({
@@ -92,11 +95,7 @@ export const signIn = async (req: Request, res: Response) => {
 };
 
 export const signOut = async (req: Request, res: Response) => {
-  res.cookie("token", "", {
-    httpOnly: true,
-    expires: new Date(Date.now()),
-    secure: process.env.NODE_ENV === "production",
-  });
+  setCookie({ res, key: "token", value: "", exp: new Date(Date.now()) });
 
   res.json({
     success: true,
