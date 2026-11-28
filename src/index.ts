@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 
 import authRoutes from "./features/auth/auth.routes.js";
 import userRoutes from "./features/user/user.routes.js";
+import productRoutes from "./features/product/product.routes.js";
 import { catchAll, error } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -24,6 +25,7 @@ app.get("/health", (req: Request, res: Response) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/products", productRoutes);
 
 app.use(catchAll);
 app.use(error);
