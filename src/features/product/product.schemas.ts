@@ -24,3 +24,16 @@ export const createProductSchema = z.object({
     .positive({ error: "Stock must be at least 0." })
     .optional(),
 });
+
+export const createProductReviewSchema = z.object({
+  text: z
+    .string({ error: "Text is required." })
+    .trim()
+    .min(1, { error: "Text is required." })
+    .max(191, { error: "Text cannot exceed more than 191 characters." }),
+  rating: z
+    .number({ error: "Rating is required." })
+    .int({ error: "Rating must be an integer." })
+    .min(1, { error: "Rating must be at least 1." })
+    .max(5, { error: "Rating cannot exceed more than 5." }),
+});

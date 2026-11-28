@@ -7,6 +7,7 @@ import {
   updateProduct,
   deleteProduct,
   updateProductImage,
+  createProductReview,
 } from "./product.controllers.js";
 import { authenticate } from "../auth/auth.middlewares.js";
 import { authorize } from "../../middlewares/authorization.middleware.js";
@@ -24,5 +25,6 @@ productRoutes.patch(
   authorize(["ADMIN"]),
   updateProductImage,
 );
+productRoutes.post("/:id/reviews", authenticate, createProductReview);
 
 export default productRoutes;
