@@ -26,5 +26,62 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  reviews Review[]
+
   @@map("users")
+}
+
+model Stock {
+  id String @id @default(uuid())
+  productId String @unique
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("stocks")
+}
+
+enum Category {
+  OFFICE
+  KITCHEN
+  BEDROOM
+}
+
+enum Company {
+  IKEA
+  LIDDY
+  MARCOS
+}
+
+model Product {
+  id String @id @default(uuid())
+  name String @db.VarChar(191)
+  description String
+  price Decimal @db.Decimal(9, 2)
+  image String?
+  category Category
+  company Company
+  isFeatured Boolean @default(false)
+  isFreeShipping Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stock Stock?
+  reviews Review[]
+
+  @@map("products")
+}
+
+model Review {
+  id String @id @default(uuid())
+  productId String
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text String @db.VarChar(191)
+  rating Int @db.SmallInt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reviews")
 }
