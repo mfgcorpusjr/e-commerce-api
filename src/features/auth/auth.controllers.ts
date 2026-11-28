@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
 import "dotenv/config";
 
-import { signUpSchema, signInSchema, updateSchema } from "./auth.schemas.js";
+import {
+  signUpSchema,
+  signInSchema,
+  updateSchema,
+  updatePasswordSchema,
+} from "./auth.schemas.js";
 import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
@@ -158,5 +163,40 @@ export const update = async (req: AuthenticatedRequest, res: Response) => {
   res.json({
     success: true,
     data: user,
+  });
+};
+
+export const updatePassword = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const { password, newPassword } = updatePasswordSchema.parse(req.body);
+
+  const user = await prisma.user.findUnique({
+    where: {
+      id: req.user!.id,
+    },
+  });
+
+  const isValidPassword = await comparePassword(password, user!.password);
+
+  if (!isValidPassword) {
+    throw new BadRequestError("Invalid password.");
+  }
+
+  const hashedPassword = await hashPassword(newPassword);
+
+  await prisma.user.update({
+    data: {
+      password: hashedPassword,
+    },
+    where: {
+      id: req.user!.id,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: "Password updated.",
   });
 };
