@@ -6,17 +6,15 @@ import {
   createProductReviewSchema,
 } from "./product.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
+import { isOwner } from "../auth/auth.utils.js";
 import { prisma } from "../../lib/prisma.js";
-import { BadRequestError, NotFoundError } from "../../utils/error.js";
 import type {
   ProductWhereInput,
   ReviewWhereInput,
 } from "../../generated/prisma/models.js";
+import { BadRequestError, NotFoundError } from "../../utils/error.js";
 
 export const getProducts = async (req: Request, res: Response) => {
-  // total reviews
-  // average reviews
-
   const {
     page,
     pageSize,
@@ -115,7 +113,39 @@ export const createProduct = async (
   });
 };
 
-export const getProduct = async (req: Request, res: Response) => {};
+export const getProduct = async (req: Request, res: Response) => {
+  const { id } = req.params;
+
+  const product = await prisma.product.findUnique({
+    where: {
+      id: id as string,
+    },
+    include: {
+      stock: true,
+      reviews: true,
+    },
+  });
+
+  if (!product) {
+    throw new NotFoundError("No product found.");
+  }
+
+  res.json({
+    success: true,
+    data: {
+      ...product,
+      stock: product.stock?.quantity,
+      totalReviews: product.reviews.length,
+      averageReview:
+        product.reviews.reduce((acc, item) => acc + item.rating, 0) /
+        product.reviews.length,
+      reviews: product.reviews.map((review) => ({
+        ...review,
+        isOwner: isOwner(req, review),
+      })),
+    },
+  });
+};
 
 export const updateProduct = async (
   req: AuthenticatedRequest,
