@@ -4,6 +4,7 @@ import { getUsersQuerySchema } from "./user.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
 import type { UserWhereInput } from "../../generated/prisma/models.js";
+import { NotFoundError } from "../../utils/error.js";
 
 export const getUsers = async (req: AuthenticatedRequest, res: Response) => {
   const { page, pageSize, search } = getUsersQuerySchema.parse(req.query);
@@ -24,8 +25,6 @@ export const getUsers = async (req: AuthenticatedRequest, res: Response) => {
         email: true,
         name: true,
         role: true,
-        createdAt: true,
-        updatedAt: true,
       },
       where,
       skip: (page - 1) * pageSize,
@@ -48,5 +47,30 @@ export const getUsers = async (req: AuthenticatedRequest, res: Response) => {
       page,
       pageSize,
     },
+  });
+};
+
+export const getUser = async (req: AuthenticatedRequest, res: Response) => {
+  const { id } = req.params;
+
+  const user = await prisma.user.findUnique({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+    },
+    where: {
+      id: id as string,
+    },
+  });
+
+  if (!user) {
+    throw new NotFoundError("No user found.");
+  }
+
+  res.json({
+    success: true,
+    data: user,
   });
 };
