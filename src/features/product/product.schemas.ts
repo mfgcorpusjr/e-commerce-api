@@ -38,7 +38,7 @@ export const getProductsQuerySchema = z.object({
     .optional(),
 });
 
-export const createProductSchema = z.object({
+export const upsertProductSchema = z.object({
   name: z
     .string({ error: "Name is required." })
     .trim()

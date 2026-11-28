@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import {
   getProductsQuerySchema,
-  createProductSchema,
+  upsertProductSchema,
   createProductReviewSchema,
 } from "./product.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
@@ -10,6 +10,7 @@ import { isOwner } from "../auth/auth.utils.js";
 import { prisma } from "../../lib/prisma.js";
 import type {
   ProductWhereInput,
+  ProductWhereUniqueInput,
   ReviewWhereInput,
 } from "../../generated/prisma/models.js";
 import { BadRequestError, NotFoundError } from "../../utils/error.js";
@@ -85,7 +86,7 @@ export const createProduct = async (
   req: AuthenticatedRequest,
   res: Response,
 ) => {
-  const { stock, ...rest } = createProductSchema.parse(req.body);
+  const { stock, ...rest } = upsertProductSchema.parse(req.body);
 
   const product = await prisma.product.create({
     data: {
@@ -99,11 +100,7 @@ export const createProduct = async (
       }),
     },
     include: {
-      stock: {
-        select: {
-          quantity: true,
-        },
-      },
+      stock: true,
     },
   });
 
@@ -150,7 +147,45 @@ export const getProduct = async (req: Request, res: Response) => {
 export const updateProduct = async (
   req: AuthenticatedRequest,
   res: Response,
-) => {};
+) => {
+  const { id } = req.params;
+
+  const where: ProductWhereUniqueInput = {
+    id: id as string,
+  };
+
+  const existingProduct = await prisma.product.findUnique({
+    where,
+  });
+
+  if (!existingProduct) {
+    throw new NotFoundError("No product found.");
+  }
+
+  const { stock, ...rest } = upsertProductSchema.parse(req.body);
+
+  const product = await prisma.product.update({
+    data: {
+      ...rest,
+      ...(stock && {
+        stock: {
+          update: {
+            quantity: stock,
+          },
+        },
+      }),
+    },
+    where,
+    include: {
+      stock: true,
+    },
+  });
+
+  res.json({
+    success: true,
+    data: { ...product, stock: product.stock?.quantity },
+  });
+};
 
 export const deleteProduct = async (
   req: AuthenticatedRequest,
