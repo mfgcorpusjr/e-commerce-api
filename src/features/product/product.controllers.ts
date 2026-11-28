@@ -6,7 +6,8 @@ import {
 } from "./product.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
-import { NotFoundError } from "../../utils/error.js";
+import { BadRequestError, NotFoundError } from "../../utils/error.js";
+import type { ReviewWhereInput } from "../../generated/prisma/models.js";
 
 export const getProducts = async (req: Request, res: Response) => {
   // total reviews
@@ -78,6 +79,17 @@ export const createProductReview = async (
     throw new NotFoundError("No product found.");
   }
 
+  const existingReview = await prisma.review.findFirst({
+    where: {
+      productId: id as string,
+      userId: req.user!.id,
+    },
+  });
+
+  if (existingReview) {
+    throw new BadRequestError("Review already exists.");
+  }
+
   const data = createProductReviewSchema.parse(req.body);
 
   const review = await prisma.review.create({
@@ -91,5 +103,34 @@ export const createProductReview = async (
   res.status(201).json({
     success: true,
     data: review,
+  });
+};
+
+export const deleteProductReview = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const { id } = req.params;
+
+  const where: ReviewWhereInput = {
+    productId: id as string,
+    userId: req.user!.id,
+  };
+
+  const review = await prisma.review.findFirst({
+    where,
+  });
+
+  if (!review) {
+    throw new NotFoundError("No review found.");
+  }
+
+  await prisma.review.deleteMany({
+    where,
+  });
+
+  res.json({
+    success: true,
+    message: "Review deleted.",
   });
 };

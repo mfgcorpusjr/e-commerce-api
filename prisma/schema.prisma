@@ -85,4 +85,5 @@ model Review {
   updatedAt DateTime @updatedAt
 
   @@map("reviews")
+  @@unique([productId, userId])
 }
