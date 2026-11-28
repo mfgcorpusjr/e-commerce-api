@@ -190,7 +190,30 @@ export const updateProduct = async (
 export const deleteProduct = async (
   req: AuthenticatedRequest,
   res: Response,
-) => {};
+) => {
+  const { id } = req.params;
+
+  const where: ProductWhereUniqueInput = {
+    id: id as string,
+  };
+
+  const existingProduct = await prisma.product.findUnique({
+    where,
+  });
+
+  if (!existingProduct) {
+    throw new NotFoundError("No product found.");
+  }
+
+  await prisma.product.delete({
+    where,
+  });
+
+  res.json({
+    success: true,
+    message: "Product deleted.",
+  });
+};
 
 export const updateProductImage = async (
   req: AuthenticatedRequest,
