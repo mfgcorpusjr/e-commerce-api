@@ -6,7 +6,6 @@ import {
   getProduct,
   updateProduct,
   deleteProduct,
-  updateProductImage,
   createProductReview,
   deleteProductReview,
 } from "./product.controllers.js";
@@ -20,12 +19,6 @@ productRoutes.post("/", authenticate, authorize(["ADMIN"]), createProduct);
 productRoutes.get("/:id", getProduct);
 productRoutes.patch("/:id", authenticate, authorize(["ADMIN"]), updateProduct);
 productRoutes.delete("/:id", authenticate, authorize(["ADMIN"]), deleteProduct);
-productRoutes.patch(
-  "/:id/update-product-image",
-  authenticate,
-  authorize(["ADMIN"]),
-  updateProductImage,
-);
 productRoutes.post("/:id/reviews", authenticate, createProductReview);
 productRoutes.delete("/:id/reviews", authenticate, deleteProductReview);
 

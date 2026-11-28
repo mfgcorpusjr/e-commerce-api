@@ -59,7 +59,6 @@ model Product {
   name String @db.VarChar(191)
   description String
   price Decimal @db.Decimal(9, 2)
-  image String?
   category Category
   company Company
   isFeatured Boolean

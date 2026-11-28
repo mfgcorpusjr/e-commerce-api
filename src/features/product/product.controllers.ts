@@ -215,11 +215,6 @@ export const deleteProduct = async (
   });
 };
 
-export const updateProductImage = async (
-  req: AuthenticatedRequest,
-  res: Response,
-) => {};
-
 export const createProductReview = async (
   req: AuthenticatedRequest,
   res: Response,
