@@ -5,7 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { Role } from "../generated/prisma/enums.js";
 import { ForbiddenError } from "../utils/error.js";
 
-export const authorize = async (roles: Role[]) => {
+export const authorize = (roles: Role[]) => {
   return async (
     req: AuthenticatedRequest,
     res: Response,
