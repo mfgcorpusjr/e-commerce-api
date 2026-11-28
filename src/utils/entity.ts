@@ -1,6 +1,6 @@
 import type { Request } from "express";
 
-import { verifyToken } from "../../lib/jwt.js";
+import { verifyToken } from "../lib/jwt.js";
 
 export const isOwner = (req: Request, entity: { userId: string }) => {
   const { token } = req.cookies;

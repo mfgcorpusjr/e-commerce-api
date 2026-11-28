@@ -6,7 +6,7 @@ import {
   createProductReviewSchema,
 } from "./product.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
-import { isOwner } from "../auth/auth.utils.js";
+import { isOwner } from "../../utils/entity.js";
 import { prisma } from "../../lib/prisma.js";
 import type {
   ProductWhereInput,
