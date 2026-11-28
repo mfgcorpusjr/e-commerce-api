@@ -1,17 +1,86 @@
 import type { Request, Response } from "express";
 
 import {
+  getProductsQuerySchema,
   createProductSchema,
   createProductReviewSchema,
 } from "./product.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
 import { BadRequestError, NotFoundError } from "../../utils/error.js";
-import type { ReviewWhereInput } from "../../generated/prisma/models.js";
+import type {
+  ProductWhereInput,
+  ReviewWhereInput,
+} from "../../generated/prisma/models.js";
 
 export const getProducts = async (req: Request, res: Response) => {
   // total reviews
   // average reviews
+
+  const {
+    page,
+    pageSize,
+    search,
+    minPrice,
+    maxPrice,
+    category,
+    company,
+    isFeatured,
+    isFreeShipping,
+  } = getProductsQuerySchema.parse(req.query);
+
+  const where: ProductWhereInput = {
+    ...(search && {
+      name: { contains: search, mode: "insensitive" },
+    }),
+    ...((minPrice || maxPrice) && {
+      price: {
+        ...(minPrice && { gte: minPrice }),
+        ...(maxPrice && { lte: maxPrice }),
+      },
+    }),
+    ...(category && { category }),
+    ...(company && { company }),
+    ...(isFeatured && { isFeatured: JSON.parse(isFeatured) }),
+    ...(isFreeShipping && { isFreeShipping: JSON.parse(isFreeShipping) }),
+  };
+
+  const [products, totalItems] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: {
+        stock: true,
+        reviews: true,
+      },
+    }),
+    prisma.product.count({
+      where,
+    }),
+  ]);
+
+  res.json({
+    success: true,
+    data: products.map(({ stock, reviews, ...rest }) => {
+      return {
+        ...rest,
+        stock: stock?.quantity,
+        totalReviews: reviews.length,
+        averageReview:
+          reviews.reduce((acc, item) => acc + item.rating, 0) / reviews.length,
+      };
+    }),
+    metadata: {
+      totalItems,
+      totalPages: Math.ceil(totalItems / pageSize),
+      page,
+      pageSize,
+    },
+  });
 };
 
 export const createProduct = async (
