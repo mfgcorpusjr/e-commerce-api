@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import "dotenv/config";
 
-import { signUpSchema, signInSchema } from "./auth.schemas.js";
+import { signUpSchema, signInSchema, updateSchema } from "./auth.schemas.js";
 import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
@@ -114,6 +114,44 @@ export const me = async (req: AuthenticatedRequest, res: Response) => {
     },
     where: {
       id: req.user!.id,
+    },
+  });
+
+  res.json({
+    success: true,
+    data: user,
+  });
+};
+
+export const update = async (req: AuthenticatedRequest, res: Response) => {
+  const { email, name } = updateSchema.parse(req.body);
+
+  const existingUser = await prisma.user.findUnique({
+    where: {
+      email,
+      NOT: {
+        id: req.user!.id,
+      },
+    },
+  });
+
+  if (existingUser) {
+    throw new BadRequestError("Email already exists.");
+  }
+
+  const user = await prisma.user.update({
+    data: {
+      email,
+      name,
+    },
+    where: {
+      id: req.user!.id,
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
     },
   });
 

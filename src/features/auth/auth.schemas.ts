@@ -23,3 +23,11 @@ export const signInSchema = z.object({
     .trim()
     .min(1, { error: "Password is required." }),
 });
+
+export const updateSchema = z.object({
+  email: z.email({ error: "Email is required." }),
+  name: z
+    .string({ error: "Name is required." })
+    .trim()
+    .min(1, { error: "Name is required." }),
+});
